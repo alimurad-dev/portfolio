@@ -50,7 +50,7 @@
   .wrap{max-width:1240px;margin:0 auto;padding:0 32px}
   @media (max-width:860px){.wrap{padding:0 22px}}
 
-  .hero{min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:140px 0 90px;position:relative}
+  .hero{min-height:100svh;padding:150px 0 130px;position:relative}
   .hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);margin-bottom:34px}
   .hero-meta .sep{width:24px;height:1px;background:var(--line-2)}
   h1{font-family:var(--serif);font-weight:400;font-size:clamp(2.9rem,7.6vw,6.2rem);line-height:.98;letter-spacing:-.025em;margin:0 0 34px;max-width:15ch}
@@ -145,6 +145,37 @@
 
   footer{padding:44px 0 64px;display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3);border-top:1px solid var(--line)}
 
+  /* ---------- hero showcase (3D) ---------- */
+  .hero{display:grid;grid-template-columns:1fr;gap:56px}
+  @media (min-width:980px){.hero{grid-template-columns:1.05fr .95fr;align-items:center;gap:48px}.hero > .hero-copy{max-width:none}}
+  .hero-copy{min-width:0}
+  .stage{perspective:1400px;perspective-origin:50% 40%;position:relative;height:clamp(340px,46vw,520px)}
+  .deck{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(12deg) rotateY(-14deg);transition:transform .8s var(--ease);will-change:transform}
+  .deck .panel{
+    position:absolute;border:1px solid var(--line-2);border-radius:14px;overflow:hidden;
+    background:linear-gradient(160deg,#12131a,#0a0a0e 70%);
+    box-shadow:0 40px 80px -40px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.03) inset;
+    transform-style:preserve-3d;
+  }
+  .deck .panel::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,rgba(200,255,94,.10),transparent 42%);pointer-events:none}
+  .p1{width:74%;height:64%;left:0;top:6%;transform:translateZ(70px)}
+  .p2{width:62%;height:46%;right:0;bottom:8%;transform:translateZ(20px)}
+  .p3{width:46%;height:30%;left:12%;bottom:0;transform:translateZ(-30px)}
+  .panel-bar{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+  .panel-bar i{width:7px;height:7px;border-radius:50%;background:var(--line-2);display:block}
+  .panel-bar span{margin-left:8px;font-family:var(--mono);font-size:10px;color:var(--ink-3);letter-spacing:.06em}
+  .panel-body{padding:14px 16px;font-family:var(--mono);font-size:11.5px;line-height:1.85;color:var(--ink-2)}
+  .k{color:#c8ff5e}
+  .s{color:#9fb6d8}
+  .c{color:#4d5361}
+  .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.06);overflow:hidden;margin:9px 0}
+  .bar > em{display:block;height:100%;background:linear-gradient(90deg,#c8ff5e,rgba(200,255,94,.35));border-radius:3px;transform-origin:left;animation:grow 2.6s var(--ease) infinite alternate}
+  @keyframes grow{from{transform:scaleX(.35)}to{transform:scaleX(1)}}
+  .stat-row{display:flex;gap:22px;padding:14px 16px}
+  .stat b{display:block;font-family:var(--serif);font-size:1.55rem;line-height:1;color:var(--ink)}
+  .stat span{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+  @media (max-width:979px){.stage{height:320px}.deck{transform:rotateX(8deg) rotateY(-10deg)}}
+
   @media (prefers-reduced-motion: reduce){
     html{scroll-behavior:auto}
     *,*::before,*::after{animation:none!important;transition:none!important}
@@ -175,6 +206,7 @@
   <main id="top">
     <div class="wrap">
       <section class="hero" style="border-top:0">
+        <div class="hero-copy">
         <div class="hero-meta rv">
           <span>Lahore, PK</span><span class="sep"></span>
           <span>Python &amp; AI</span><span class="sep"></span>
@@ -193,6 +225,37 @@
           <a class="ghost" href="https://github.com/alimurad-dev" target="_blank" rel="noopener">GitHub ↗</a>
           <a class="ghost" href="mailto:m.alimurad111@gmail.com">Get in touch</a>
         </div>
+        </div>
+
+        <div class="stage rv" id="stage" aria-hidden="true">
+          <div class="deck" id="deck">
+            <div class="panel p1">
+              <div class="panel-bar"><i></i><i></i><i></i><span>orderpulse — mcp_server.py</span></div>
+              <div class="panel-body">
+<span class="k">@mcp.tool()</span><br>
+<span class="k">async def</span> <span class="s">get_low_stock_products</span>(threshold: <span class="s">int</span> = <span class="k">5</span>):<br>
+&nbsp;&nbsp;<span class="c"># parameterized, allow-listed</span><br>
+&nbsp;&nbsp;<span class="k">return</span> <span class="k">await</span> pool.fetch(q, threshold)
+              </div>
+            </div>
+            <div class="panel p2">
+              <div class="panel-bar"><i></i><i></i><i></i><span>tests — pytest</span></div>
+              <div class="panel-body">
+<span class="c">$</span> pytest -q<br>
+<span class="k">12 passed</span> in 0.84s
+              </div>
+            </div>
+            <div class="panel p3">
+              <div class="panel-bar"><i></i><i></i><i></i><span>stack</span></div>
+              <div class="stat-row">
+                <div class="stat"><b>11</b><span>repos</span></div>
+                <div class="stat"><b>6</b><span>shipped</span></div>
+                <div class="stat"><b>MCP</b><span>focus</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="hero-foot">
           <div class="scroll-hint"><span class="scroll-line"></span><span>Scroll</span></div>
           <div class="hero-foot-r">11 public repositories · 2026</div>
@@ -427,6 +490,26 @@
         if (!raf) raf = requestAnimationFrame(loop);
       });
     });
+  }
+
+  var stage = document.getElementById('stage'), deck = document.getElementById('deck');
+  if (stage && deck && !reduce && window.matchMedia('(hover: hover)').matches){
+    var sraf = null, sTx = 0, sTy = 0, sCx = 0, sCy = 0;
+    function sloop(){
+      sCx += (sTx - sCx) * 0.08; sCy += (sTy - sCy) * 0.08;
+      deck.style.transform = 'rotateX(' + (12 - sCy).toFixed(2) + 'deg) rotateY(' + (-14 + sCx).toFixed(2) + 'deg)';
+      if (Math.abs(sTx - sCx) > 0.02 || Math.abs(sTy - sCy) > 0.02){ sraf = requestAnimationFrame(sloop); } else { sraf = null; }
+    }
+    window.addEventListener('pointermove', function(ev){
+      var r = stage.getBoundingClientRect();
+      if (ev.clientX < r.left - 260 || ev.clientX > r.right + 260) { sTx = 0; sTy = 0; }
+      else {
+        sTx = ((ev.clientX - (r.left + r.width/2)) / window.innerWidth) * 26;
+        sTy = ((ev.clientY - (r.top + r.height/2)) / window.innerHeight) * 20;
+      }
+      if (!sraf) sraf = requestAnimationFrame(sloop);
+    }, {passive:true});
+    window.addEventListener('pointerleave', function(){ sTx = 0; sTy = 0; if (!sraf) sraf = requestAnimationFrame(sloop); });
   }
 
   var h1 = document.querySelector('h1');
