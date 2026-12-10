@@ -27,6 +27,25 @@
   a{color:inherit;text-decoration:none}
   a:focus-visible,button:focus-visible{outline:1.5px solid var(--accent);outline-offset:4px;border-radius:2px}
 
+  /* ---------- custom cursor ---------- */
+  .cursor,.cursor-dot{position:fixed;top:0;left:0;z-index:70;pointer-events:none;border-radius:50%;transform:translate3d(-100px,-100px,0);will-change:transform}
+  .cursor{width:34px;height:34px;margin:-17px 0 0 -17px;border:1px solid var(--line-2);transition:width .28s var(--ease),height .28s var(--ease),margin .28s var(--ease),background .28s var(--ease),border-color .28s var(--ease)}
+  .cursor-dot{width:5px;height:5px;margin:-2.5px 0 0 -2.5px;background:var(--accent)}
+  body.cur-link .cursor{width:56px;height:56px;margin:-28px 0 0 -28px;background:rgba(200,255,94,.10);border-color:var(--accent)}
+  body.cur-link .cursor-dot{opacity:0}
+  body.has-cursor,body.has-cursor a,body.has-cursor button{cursor:none}
+  @media (hover:none),(prefers-reduced-motion:reduce){.cursor,.cursor-dot{display:none}}
+
+  /* ---------- scroll-driven work rows ---------- */
+  .row{--p:0;transform-origin:left center}
+  @media (hover:hover) and (prefers-reduced-motion:no-preference){
+    .work .row{transform:perspective(900px) rotateY(calc(var(--p) * -5deg)) translateY(calc(var(--p) * 12px));opacity:calc(1 - var(--p) * .45);transition:padding .45s var(--ease),transform .2s linear,opacity .2s linear}
+  }
+
+  /* ---------- footer reveal ---------- */
+  footer .sig{display:inline-block;transform:translateY(6px);opacity:0;transition:transform .7s var(--ease),opacity .7s var(--ease)}
+  footer.in .sig{transform:none;opacity:1}
+
   #field{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55}
   .grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.035;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
   .shell{position:relative;z-index:2}
@@ -188,6 +207,9 @@
 <canvas id="field" aria-hidden="true"></canvas>
 <div class="grain" aria-hidden="true"></div>
 <div id="prog" aria-hidden="true"></div>
+
+<div class="cursor" aria-hidden="true"></div>
+<div class="cursor-dot" aria-hidden="true"></div>
 
 <div class="shell">
   <header class="nav" id="nav">
@@ -427,7 +449,7 @@
       </section>
 
       <footer>
-        <span>© <span id="yr">2026</span> Ali Murad</span>
+        <span class="sig">© <span id="yr">2026</span> Ali Murad</span>
         <span>Built by hand — one HTML file, no framework</span>
       </footer>
     </div>
@@ -490,6 +512,56 @@
         if (!raf) raf = requestAnimationFrame(loop);
       });
     });
+  }
+
+  /* ---------- custom cursor ---------- */
+  var cur = document.querySelector('.cursor'), curDot = document.querySelector('.cursor-dot');
+  if (cur && curDot && !reduce && window.matchMedia('(hover: hover)').matches){
+    document.body.classList.add('has-cursor');
+    var mx = -100, my = -100, rx = -100, ry = -100, craf = null;
+    function cLoop(){
+      rx += (mx - rx) * 0.18; ry += (my - ry) * 0.18;
+      cur.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0)';
+      curDot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)';
+      if (Math.abs(mx - rx) > 0.1 || Math.abs(my - ry) > 0.1){ craf = requestAnimationFrame(cLoop); } else { craf = null; }
+    }
+    window.addEventListener('pointermove', function(e){
+      mx = e.clientX; my = e.clientY;
+      if (!craf) craf = requestAnimationFrame(cLoop);
+    }, {passive:true});
+    document.addEventListener('pointerover', function(e){
+      if (e.target.closest('a,button,.row,.cap')) document.body.classList.add('cur-link');
+    });
+    document.addEventListener('pointerout', function(e){
+      if (e.target.closest('a,button,.row,.cap')) document.body.classList.remove('cur-link');
+    });
+  }
+
+  /* ---------- scroll-driven work rows + footer ---------- */
+  if (!reduce){
+    var rows = document.querySelectorAll('.work .row');
+    var rTick = false;
+    function rowsOnScroll(){
+      if (rTick) return;
+      rTick = true;
+      requestAnimationFrame(function(){
+        var vh = window.innerHeight;
+        Array.prototype.forEach.call(rows, function(el){
+          var r = el.getBoundingClientRect();
+          var p = (vh - r.top) / (vh + r.height);
+          p = Math.max(0, Math.min(1, p));
+          el.style.setProperty('--p', (0.35 * (1 - p) * 2).toFixed(3));
+        });
+        rTick = false;
+      });
+    }
+    window.addEventListener('scroll', rowsOnScroll, {passive:true});
+    rowsOnScroll();
+
+    var foot = document.querySelector('footer');
+    if (foot && 'IntersectionObserver' in window){
+      new IntersectionObserver(function(en){ en.forEach(function(e){ if (e.isIntersecting) foot.classList.add('in'); }); }, {threshold:0.4}).observe(foot);
+    } else if (foot){ foot.classList.add('in'); }
   }
 
   var stage = document.getElementById('stage'), deck = document.getElementById('deck');
