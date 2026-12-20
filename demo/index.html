@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Real Estate AI Chatbot Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#eef1f4; --surface:#ffffff; --surface2:#f6f8f9; --ink:#12212b; --muted:#5b6b76;
+    --line:#dde4e9; --teal:#0b6e5d; --teal-dark:#075e4f; --gold:#b98a2f; --gold-soft:#f3e8cf;
+    --chat-bg:#e7dfd3; --bubble-bot:#ffffff; --bubble-user:#d9f2c2; --chat-ink:#16232b;
+    --shadow:0 24px 60px rgba(10,35,45,.16); --radius:18px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0b141a; --surface:#132029; --surface2:#182833; --ink:#eef4f6; --muted:#9db0bb;
+      --line:#243844; --teal:#1fae8f; --teal-dark:#0b3d34; --gold:#d9b45c; --gold-soft:#2c2a1c;
+      --chat-bg:#0b141a; --bubble-bot:#1f2c34; --bubble-user:#005c4b; --chat-ink:#e9edef;
+      --shadow:0 24px 60px rgba(0,0,0,.5);
+    }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Manrope",system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+  button,input,textarea{font:inherit}
+  button{cursor:pointer;min-height:40px}
+  .wrap{max-width:1280px;margin:0 auto;padding:28px 20px 56px}
+
+  /* ---------- hero grid ---------- */
+  .hero{display:grid;grid-template-columns:1.05fr .92fr .95fr;gap:30px;align-items:start}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--teal)}
+  .eyebrow .dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.2)}
+  h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(34px,4.2vw,54px);line-height:1.08;margin:16px 0 16px;font-weight:700}
+  h1 em{color:var(--teal);font-style:italic}
+  .lede{font-size:17px;line-height:1.6;color:var(--muted);margin:0 0 24px;max-width:34em}
+  .lede strong{color:var(--ink)}
+  .scenario-label{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  .scenarios{display:flex;flex-direction:column;gap:10px;margin-bottom:26px}
+  .scenario{display:flex;align-items:center;gap:14px;text-align:left;background:var(--surface);border:1px solid var(--line);
+    border-radius:14px;padding:13px 16px;color:var(--ink);transition:border-color .15s,transform .15s}
+  .scenario:hover{border-color:var(--teal);transform:translateY(-1px)}
+  .scenario .ic{flex:0 0 40px;width:40px;height:40px;border-radius:11px;background:var(--gold-soft);display:grid;place-items:center;font-size:19px}
+  .scenario b{display:block;font-size:15px}
+  .scenario span{display:block;font-size:13px;color:var(--muted);margin-top:1px}
+  .scenario .play{margin-left:auto;color:var(--teal);font-weight:800;font-size:13px;white-space:nowrap}
+  .stats{display:flex;gap:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+  .stat{flex:1;padding:14px 10px;text-align:center}
+  .stat + .stat{border-left:1px solid var(--line)}
+  .stat b{display:block;font-size:20px;color:var(--teal)}
+  .stat span{font-size:12px;color:var(--muted);font-weight:600}
+  .customize{margin-top:22px;background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:16px}
+  .customize h3{margin:0 0 4px;font-size:15px}
+  .customize p{margin:0 0 12px;font-size:13px;color:var(--muted);line-height:1.5}
+  .customize .row{display:flex;gap:10px;flex-wrap:wrap}
+  .customize input{flex:1;min-width:150px;min-height:42px;border:1px solid var(--line);border-radius:10px;
+    padding:0 12px;background:var(--surface2);color:var(--ink)}
+  .customize button{background:var(--teal);color:#fff;border:0;border-radius:10px;padding:0 18px;font-weight:800}
+
+  /* ---------- phone ---------- */
+  .phone-col{position:sticky;top:20px}
+  .phone{max-width:400px;margin:0 auto;background:#0a0f12;border-radius:44px;padding:11px;box-shadow:var(--shadow)}
+  .screen{background:var(--chat-bg);border-radius:35px;overflow:hidden;display:flex;flex-direction:column;height:min(720px,calc(100dvh - 60px));min-height:540px}
+  .chat-head{background:var(--teal-dark);color:#fff;padding:14px 16px 12px;display:flex;align-items:center;gap:11px}
+  .avatar{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#8a6420);
+    display:grid;place-items:center;font-family:"Playfair Display",serif;font-weight:700;font-size:18px;color:#fff}
+  .chat-head .who{min-width:0;flex:1}
+  .chat-head .name{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat-head .status{font-size:12.5px;opacity:.88}
+  .head-btn{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:10px;padding:0 12px;font-size:13px;font-weight:700;min-height:36px}
+  .chat{flex:1;overflow-y:auto;padding:16px 12px 8px;display:flex;flex-direction:column;gap:8px;
+    background-image:radial-gradient(rgba(90,80,60,.10) 1px,transparent 1px);background-size:18px 18px}
+  .chat > *{flex-shrink:0}
+  .day{align-self:center;background:var(--bubble-bot);color:var(--muted);font-size:11.5px;font-weight:700;
+    padding:4px 12px;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .msg{max-width:86%;padding:9px 12px 6px;border-radius:12px;font-size:14.5px;line-height:1.5;color:var(--chat-ink);
+    box-shadow:0 1px 2px rgba(0,0,0,.10);animation:pop .22s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.msg{animation:none}html{scroll-behavior:auto}}
+  .msg.bot{background:var(--bubble-bot);align-self:flex-start;border-top-left-radius:3px}
+  .msg.user{background:var(--bubble-user);align-self:flex-end;border-top-right-radius:3px}
+  .msg .time{display:block;text-align:right;font-size:10.5px;color:var(--muted);margin-top:3px}
+  .msg b{font-weight:800}
+  .typing{align-self:flex-start;background:var(--bubble-bot);border-radius:12px;border-top-left-radius:3px;
+    padding:12px 16px;display:flex;gap:5px;box-shadow:0 1px 2px rgba(0,0,0,.10)}
+  .typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
+  .typing i:nth-child(2){animation-delay:.18s}.typing i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+  .prop-card{background:var(--bubble-bot);border-radius:12px;overflow:hidden;align-self:flex-start;width:88%;
+    box-shadow:0 2px 8px rgba(0,0,0,.14);animation:pop .25s ease;color:var(--chat-ink)}
+  .prop-card img{width:100%;height:150px;object-fit:cover;display:block}
+  .prop-body{padding:11px 13px 13px}
+  .prop-body .tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+    color:var(--teal);background:var(--gold-soft);padding:2px 8px;border-radius:20px;margin-bottom:6px}
+  .prop-body h4{margin:0 0 2px;font-size:15.5px}
+  .prop-body .area{font-size:13px;color:var(--muted)}
+  .prop-body .price{font-size:17px;font-weight:800;margin:7px 0 2px}
+  .prop-body .meta{font-size:13px;color:var(--muted)}
+  .prop-body button{width:100%;margin-top:11px;background:var(--teal);color:#fff;border:0;border-radius:10px;font-weight:800}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 4px}
+  .chip{background:var(--bubble-bot);color:var(--teal);border:1.5px solid var(--teal);border-radius:22px;
+    padding:8px 15px;font-weight:700;font-size:13.5px;min-height:38px}
+  .chip:hover{background:var(--teal);color:#fff}
+  .composer{display:flex;gap:8px;padding:9px 10px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .composer input{flex:1;min-width:0;border:0;border-radius:24px;padding:0 16px;min-height:46px;
+    background:var(--bubble-bot);color:var(--chat-ink);box-shadow:0 1px 3px rgba(0,0,0,.12);outline:none}
+  .send{flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:0;background:var(--teal);color:#fff;font-size:18px;display:grid;place-items:center}
+  .phone-note{text-align:center;font-size:12.5px;color:var(--muted);margin:12px 8px 0;line-height:1.5}
+
+  /* ---------- dashboard ---------- */
+  .dash{display:flex;flex-direction:column;gap:16px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .panel h3{margin:0 0 3px;font-size:16px;display:flex;align-items:center;gap:8px}
+  .panel .sub{margin:0 0 14px;font-size:13px;color:var(--muted);line-height:1.5}
+  .score-row{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+  .score-num{font-size:34px;font-weight:800;color:var(--teal);line-height:1}
+  .score-bar{flex:1;height:10px;border-radius:6px;background:var(--surface2);overflow:hidden}
+  .score-fill{height:100%;width:0;background:linear-gradient(90deg,var(--gold),#e05252);border-radius:6px;transition:width .6s ease}
+  .score-label{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+  .field{background:var(--surface2);border:1px solid var(--line);border-radius:11px;padding:9px 12px;min-width:0}
+  .field label{display:block;font-size:10.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+  .field .val{font-size:14px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .field.empty .val{color:var(--muted);font-weight:500}
+  .field.flash{border-color:var(--teal);box-shadow:0 0 0 3px rgba(31,174,143,.18)}
+  .steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+  .steps li{display:flex;gap:11px;align-items:flex-start;padding:8px 6px;border-radius:10px;font-size:14px;color:var(--muted)}
+  .steps .tick{flex:0 0 22px;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;color:#fff;margin-top:1px}
+  .steps li.done{color:var(--ink);font-weight:600}
+  .steps li.done .tick{background:var(--teal);border-color:var(--teal)}
+  .steps li small{display:block;font-weight:500;color:var(--muted);font-size:12.5px}
+  .alert{display:none;background:linear-gradient(135deg,var(--teal-dark),var(--teal));color:#fff;border-radius:var(--radius);padding:18px}
+  .alert.show{display:block;animation:pop .3s ease}
+  .alert h3{margin:0 0 6px;font-size:16px}
+  .alert p{margin:0;font-size:13.5px;line-height:1.6;opacity:.95;white-space:pre-line}
+
+  /* ---------- listings ---------- */
+  section.block{margin-top:64px}
+  .block-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+  h2{font-family:"Playfair Display",Georgia,serif;font-size:clamp(26px,3.4vw,38px);margin:0 0 6px}
+  .block-head p{margin:0;color:var(--muted);max-width:42em;line-height:1.55}
+  .filters{display:flex;gap:8px;flex-wrap:wrap}
+  .filter{background:var(--surface);border:1px solid var(--line);color:var(--ink);border-radius:22px;padding:8px 17px;font-weight:700;font-size:13.5px}
+  .filter.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));gap:18px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+  .card img{width:100%;height:175px;object-fit:cover;display:block}
+  .card .body{padding:15px 16px 16px;display:flex;flex-direction:column;flex:1}
+  .card .tag{align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;
+    color:var(--teal);background:var(--gold-soft);padding:2px 9px;border-radius:20px;margin-bottom:8px}
+  .card h4{margin:0 0 2px;font-size:16.5px}
+  .card .area{color:var(--muted);font-size:13.5px}
+  .card .price{font-size:19px;font-weight:800;margin:10px 0 2px}
+  .card .meta{color:var(--muted);font-size:13.5px;margin-bottom:14px}
+  .card button{margin-top:auto;background:var(--surface2);border:1.5px solid var(--teal);color:var(--teal);border-radius:11px;font-weight:800}
+  .card button:hover{background:var(--teal);color:#fff}
+
+  /* ---------- how / pitch ---------- */
+  .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0;border:1px solid var(--line);
+    border-radius:var(--radius);background:var(--surface);overflow:hidden}
+  .how-item{padding:22px;border-top:1px solid var(--line)}
+  .how-item .n{font-family:"Playfair Display",serif;font-size:26px;color:var(--gold);font-weight:700}
+  .how-item h4{margin:8px 0 6px;font-size:16px}
+  .how-item p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+  .pitch{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start;background:var(--surface);
+    border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+  .pitch p{color:var(--muted);line-height:1.6;margin:0 0 14px}
+  .pitch textarea{width:100%;min-height:190px;border:1px solid var(--line);border-radius:12px;padding:14px;
+    background:var(--surface2);color:var(--ink);line-height:1.6;resize:vertical}
+  .copy-btn{background:var(--teal);color:#fff;border:0;border-radius:11px;padding:0 22px;font-weight:800;margin-top:12px}
+  footer{margin-top:48px;color:var(--muted);font-size:13px;line-height:1.6;text-align:center}
+
+  @media (max-width:1080px){
+    .hero{grid-template-columns:1fr 1fr}
+    .dash{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:start}
+    .alert{grid-column:1/-1}
+  }
+  @media (max-width:760px){
+    .wrap{padding:20px 14px 44px}
+    .hero{grid-template-columns:1fr;gap:24px}
+    .phone-col{position:static;order:2}
+    .dash{order:3;grid-template-columns:1fr}
+    .screen{height:min(640px,calc(100dvh - 40px));min-height:500px}
+    .pitch{grid-template-columns:1fr;padding:20px}
+    .fields{grid-template-columns:1fr 1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <!-- Pitch column -->
+    <div>
+      <span class="eyebrow"><span class="dot"></span> Live demo · Dubai + Abu Dhabi</span>
+      <h1>Every property enquiry answered in seconds. <em>Even at 2 a.m.</em></h1>
+      <p class="lede">An AI assistant for <strong>WhatsApp &amp; Instagram</strong> that replies instantly, qualifies buyers,
+        tenants and investors, sends matching homes across <strong>Dubai and Abu Dhabi</strong>, and books the viewing —
+        while your agents sleep. Try the phone, or watch a scenario play itself.</p>
+
+      <p class="scenario-label">Watch it work — pick a scenario</p>
+      <div class="scenarios">
+        <button class="scenario" data-scenario="buyer">
+          <span class="ic">🏙️</span>
+          <span><b>Buyer in Dubai Marina</b><span>2-bed, AED 1–2M, viewing this week</span></span>
+          <span class="play">▶ Play</span>
+        </button>
+        <button class="scenario" data-scenario="tenant">
+          <span class="ic">🔑</span>
+          <span><b>Tenant in Abu Dhabi</b><span>Al Reem Island rental, move-in soon</span></span>
+          <span class="play">▶ Play</span>
+        </button>
+        <button class="scenario" data-scenario="investor">
+          <span class="ic">📈</span>
+          <span><b>Investor on Yas Island</b><span>Rental income, budget AED 2–3M</span></span>
+          <span class="play">▶ Play</span>
+        </button>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b>&lt; 5 sec</b><span>first reply</span></div>
+        <div class="stat"><b>24 / 7</b><span>never offline</span></div>
+        <div class="stat"><b>2 cities</b><span>in this demo</span></div>
+      </div>
+
+      <div class="customize">
+        <h3>Put your agency's name on it</h3>
+        <p>Showing this to a prospect? Type their agency name and the chat rebrands instantly.</p>
+        <div class="row">
+          <input id="agencyInput" type="text" placeholder="Agency name" maxlength="40" aria-label="Agency name">
+          <button id="agencyApply" type="button">Apply</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phone -->
+    <div class="phone-col" id="phoneCol">
+      <div class="phone">
+        <div class="screen">
+          <div class="chat-head">
+            <div class="avatar" id="avatar">Y</div>
+            <div class="who">
+              <div class="name" id="agencyName">Your Agency</div>
+              <div class="status">online · replies instantly</div>
+            </div>
+            <button class="head-btn" id="restartBtn" type="button">Restart</button>
+          </div>
+          <div class="chat" id="chat" aria-live="polite"></div>
+          <div class="chips" id="chips"></div>
+          <form class="composer" id="composer">
+            <input id="msgInput" type="text" placeholder="Type a message…" autocomplete="off" aria-label="Type a message">
+            <button class="send" type="submit" aria-label="Send">➤</button>
+          </form>
+        </div>
+      </div>
+      <p class="phone-note">This is exactly what your client sees on WhatsApp or Instagram DM.<br>
+        Tap the quick replies — or type freely, e.g. “2 bed in Marina under 1.8m”.</p>
+    </div>
+
+    <!-- Dashboard -->
+    <div class="dash">
+      <div class="panel">
+        <h3>🎯 Live lead profile</h3>
+        <p class="sub">What your team sees in the CRM — filled automatically as the chat happens. No forms, no manual entry.</p>
+        <div class="score-row">
+          <div>
+            <div class="score-num"><span id="scoreNum">0</span><small style="font-size:16px;color:var(--muted)">/100</small></div>
+            <div class="score-label" id="scoreLabel">New lead</div>
+          </div>
+          <div class="score-bar"><div class="score-fill" id="scoreFill"></div></div>
+        </div>
+        <div class="fields" id="fields"></div>
+      </div>
+
+      <div class="panel">
+        <h3>⚙️ Automation running behind the chat</h3>
+        <p class="sub">Every step below fires on its own. Your agent only steps in when the lead is hot.</p>
+        <ul class="steps" id="steps"></ul>
+      </div>
+
+      <div class="alert" id="agentAlert">
+        <h3>🔔 Agent alert sent</h3>
+        <p id="agentAlertText"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Listings -->
+  <section class="block">
+    <div class="block-head">
+      <div>
+        <h2>Demo inventory the bot can search</h2>
+        <p>Sample listings across Dubai and Abu Dhabi. In a live setup these sync from your CRM or portal feed,
+           so the bot always quotes real availability and prices. Tap “Ask the bot” on any home.</p>
+      </div>
+      <div class="filters" id="filters">
+        <button class="filter on" data-filter="all" type="button">All</button>
+        <button class="filter" data-filter="Dubai" type="button">Dubai</button>
+        <button class="filter" data-filter="Abu Dhabi" type="button">Abu Dhabi</button>
+        <button class="filter" data-filter="buy" type="button">For sale</button>
+        <button class="filter" data-filter="rent" type="button">For rent</button>
+      </div>
+    </div>
+    <div class="grid" id="listingGrid"></div>
+  </section>
+
+  <!-- How it works -->
+  <section class="block">
+    <div class="block-head">
+      <div>
+        <h2>From first message to booked viewing</h2>
+        <p>The follow-up most agencies lose leads on — done in one conversation, in under two minutes.</p>
+      </div>
+    </div>
+    <div class="how">
+      <div class="how-item"><div class="n">01</div><h4>Instant reply, day or night</h4>
+        <p>Ad click, portal enquiry or Instagram DM — the lead gets a friendly reply in seconds, not next morning when they've already messaged three competitors.</p></div>
+      <div class="how-item"><div class="n">02</div><h4>Qualified in chat</h4>
+        <p>Buy, rent or invest — city, area, budget, bedrooms and timeline, asked conversationally. Time-wasters filter themselves out; serious leads stand out.</p></div>
+      <div class="how-item"><div class="n">03</div><h4>Matching homes sent</h4>
+        <p>The bot searches your live inventory and sends the best matches with photos and prices, right inside the chat.</p></div>
+      <div class="how-item"><div class="n">04</div><h4>Viewing booked + reminders</h4>
+        <p>Day and time picked in chat, added to the agent's calendar, with an automatic reminder so the client actually shows up.</p></div>
+      <div class="how-item"><div class="n">05</div><h4>CRM updated, agent alerted</h4>
+        <p>The full lead profile lands in your CRM and the right agent gets a hot-lead alert with the summary — ready to close.</p></div>
+      <div class="how-item"><div class="n">06</div><h4>Human handoff anytime</h4>
+        <p>“Talk to an agent” hands the conversation to your team with full context. The bot assists your agents, it doesn't replace them.</p></div>
+    </div>
+  </section>
+
+  <!-- Pitch copy -->
+  <section class="block">
+    <div class="pitch">
+      <div>
+        <h2>Send this demo to a prospect</h2>
+        <p>Copy the message, paste it into WhatsApp or Instagram DM, and attach this demo.
+           Short, specific, and it leads with the one thing agencies feel every day: slow follow-up losing them deals.</p>
+        <p>Edit it freely — the copy button takes whatever is in the box.</p>
+      </div>
+      <div>
+        <textarea id="pitchText" aria-label="Pitch message">Hi, quick question — how fast does your team reply to a new property enquiry at night or on weekends?
+
+I build AI chatbots for real estate agencies that reply on WhatsApp & Instagram in under 5 seconds, qualify the buyer/tenant, send matching listings, and book the viewing automatically. Your agent just gets a hot-lead alert with the full summary.
+
+I made a 2-minute live demo with Dubai & Abu Dhabi listings — want me to send it over?</textarea>
+        <button class="copy-btn" id="copyPitch" type="button">Copy message</button>
+        <span id="copyDone" style="margin-left:10px;font-weight:700;color:var(--teal)"></span>
+      </div>
+    </div>
+  </section>
+
+  <footer>Interactive demo with sample listings. A live setup connects to your WhatsApp Business number,
+    Instagram account, inventory feed and CRM — and speaks your clients' language.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- data ---------------- */
+  var LISTINGS = [
+    {id:1, title:"Marina View Residence", area:"Dubai Marina", city:"Dubai", type:"buy", price:1850000, beds:2, baths:2, sqft:1180, img:"assets/marina.jpg", tag:"Sea view", note:"High floor, full marina view, 5 min to JBR beach."},
+    {id:2, title:"Boulevard Point Apartment", area:"Downtown Dubai", city:"Dubai", type:"rent", price:95000, beds:1, baths:2, sqft:860, img:"assets/living2.jpg", tag:"Burj view", note:"Furnished, Burj Khalifa view, chiller free."},
+    {id:3, title:"Bloom Heights Studio+", area:"Jumeirah Village Circle", city:"Dubai", type:"buy", price:780000, beds:1, baths:1, sqft:640, img:"assets/bedroom1.jpg", tag:"High yield", note:"Tenanted, strong rental yield, near Circle Mall."},
+    {id:4, title:"Canal Penthouse", area:"Business Bay", city:"Dubai", type:"buy", price:4200000, beds:3, baths:4, sqft:2650, img:"assets/penthouse.jpg", tag:"Penthouse", note:"Private terrace, canal + skyline views, 2 parking bays."},
+    {id:5, title:"Corniche Bay Apartment", area:"Corniche", city:"Abu Dhabi", type:"buy", price:1450000, beds:2, baths:3, sqft:1320, img:"assets/abudhabi.jpg", tag:"Sea view", note:"Full Corniche sea view, renovated kitchen, maid's room."},
+    {id:6, title:"Reem Island Gate Tower", area:"Al Reem Island", city:"Abu Dhabi", type:"rent", price:68000, beds:1, baths:2, sqft:790, img:"assets/bedroom1.jpg", tag:"Ready to move", note:"Sea-facing balcony, gym + pool, 1 cheque discount."},
+    {id:7, title:"Yas Bay Family Home", area:"Yas Island", city:"Abu Dhabi", type:"buy", price:2300000, beds:3, baths:3, sqft:1890, img:"assets/kitchen.jpg", tag:"Investor pick", note:"Near Yas Bay waterfront, strong short-let demand."},
+    {id:8, title:"Saadiyat Beach Residence", area:"Saadiyat Island", city:"Abu Dhabi", type:"rent", price:140000, beds:2, baths:3, sqft:1410, img:"assets/living1.webp", tag:"Beach access", note:"Direct beach access, resort facilities, furnished."}
+  ];
+
+  var AREAS = {
+    "Dubai":["Dubai Marina","Downtown Dubai","Jumeirah Village Circle","Business Bay"],
+    "Abu Dhabi":["Corniche","Al Reem Island","Yas Island","Saadiyat Island"],
+    "Either":["Dubai Marina","Downtown Dubai","Corniche","Yas Island"]
+  };
+
+  /* ---------------- state ---------------- */
+  var agency = "Your Agency";
+  var lead, stage, playing = false, timers = [];
+
+  function freshLead(){
+    return {intent:null, city:null, area:null, budget:null, budgetLabel:null, beds:null,
+            timeline:null, property:null, day:null, time:null, name:null, phone:null, matchesSent:false};
+  }
+
+  /* ---------------- dom helpers ---------------- */
+  var chat = document.getElementById("chat");
+  var chipsEl = document.getElementById("chips");
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function now(){var d=new Date(),h=d.getHours(),m=("0"+d.getMinutes()).slice(-2),ap=h>=12?"PM":"AM";h=h%12||12;return h+":"+m+" "+ap;}
+  function scrollChat(){chat.scrollTop = chat.scrollHeight;}
+  function later(fn,ms){timers.push(setTimeout(fn,ms));}
+
+  function addMsg(text, who){
+    var div=document.createElement("div");
+    div.className="msg "+who;
+    div.innerHTML = esc(text).replace(/\n/g,"<br>") + '<span class="time">'+now()+(who==="user"?" ✓✓":"")+"</span>";
+    chat.appendChild(div); scrollChat();
+  }
+  function botSay(text, cb){
+    var t=document.createElement("div"); t.className="typing"; t.innerHTML="<i></i><i></i><i></i>";
+    chat.appendChild(t); scrollChat();
+    later(function(){ t.remove(); addMsg(text,"bot"); if(cb) later(cb,350); }, 750);
+  }
+  function setChips(list){
+    chipsEl.innerHTML="";
+    (list||[]).forEach(function(c){
+      var b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=c.label;
+      b.onclick=function(){ choose(c.label, c.set||{}, c.action); };
+      chipsEl.appendChild(b);
+    });
+  }
+  function money(n){ return "AED " + n.toLocaleString("en-US"); }
+  function priceLabel(p){ return money(p.price) + (p.type==="rent" ? " / year" : ""); }
+
+  /* ---------------- dashboard ---------------- */
+  var FIELD_DEFS = [
+    ["intent","Looking to",function(v){return {buy:"Buy",rent:"Rent",invest:"Invest"}[v];}],
+    ["city","City",function(v){return v;}],
+    ["area","Area",function(v){return v;}],
+    ["budgetLabel","Budget",function(v){return v;}],
+    ["beds","Bedrooms",function(v){return v==="Studio"?"Studio":v+" bed";}],
+    ["timeline","Timeline / goal",function(v){return v;}],
+    ["property","Interested in",function(v){return v.title;}],
+    ["viewing","Viewing",function(v){return v;}],
+    ["name","Name",function(v){return v;}],
+    ["phone","Phone",function(v){return v;}]
+  ];
+  var fieldsEl=document.getElementById("fields");
+  var fieldNodes={};
+  FIELD_DEFS.forEach(function(f){
+    var d=document.createElement("div"); d.className="field empty";
+    d.innerHTML="<label>"+f[1]+'</label><div class="val">—</div>';
+    fieldsEl.appendChild(d); fieldNodes[f[0]]=d;
+  });
+
+  var STEP_DEFS=[
+    ["reply","Instant reply sent","Under 5 seconds, any hour"],
+    ["qualify","Lead qualified","Intent, area, budget, timeline"],
+    ["matches","Matching homes sent","From live inventory"],
+    ["viewing","Viewing booked","In the agent's calendar"],
+    ["crm","CRM entry created","Full profile, zero typing"],
+    ["alert","Agent notified","Hot-lead summary pushed"],
+    ["reminder","Reminder scheduled","So the client shows up"]
+  ];
+  var stepsEl=document.getElementById("steps"), stepNodes={};
+  STEP_DEFS.forEach(function(s){
+    var li=document.createElement("li");
+    li.innerHTML='<span class="tick">✓</span><span>'+s[1]+"<small>"+s[2]+"</small></span>";
+    stepsEl.appendChild(li); stepNodes[s[0]]=li;
+  });
+
+  function score(){
+    var s=0;
+    if(lead.intent)s+=10; if(lead.city)s+=10; if(lead.area)s+=10;
+    if(lead.budget)s+=15; if(lead.beds)s+=10; if(lead.timeline)s+=15;
+    if(lead.property)s+=10; if(lead.day&&lead.time)s+=10;
+    if(lead.name)s+=5; if(lead.phone)s+=5;
+    return Math.min(100,s);
+  }
+  function renderDash(changedKey){
+    FIELD_DEFS.forEach(function(f){
+      var key=f[0], val = key==="viewing" ? (lead.day&&lead.time ? lead.day+" · "+lead.time : null) : lead[key];
+      var node=fieldNodes[key];
+      if(val){ node.classList.remove("empty"); node.querySelector(".val").textContent=f[2](val); }
+      else { node.classList.add("empty"); node.querySelector(".val").textContent="—"; }
+      node.classList.toggle("flash", key===changedKey || (key==="viewing"&&changedKey==="time"));
+    });
+    var s=score();
+    document.getElementById("scoreNum").textContent=s;
+    document.getElementById("scoreFill").style.width=s+"%";
+    document.getElementById("scoreLabel").textContent =
+      s>=85?"🔥 Hot lead":s>=55?"Warm lead":s>=25?"Qualifying…":"New lead";
+    stepNodes.reply.classList.toggle("done", !!lead.intent || stage!=="start");
+    stepNodes.qualify.classList.toggle("done", !!(lead.intent&&lead.city&&lead.budget&&lead.timeline));
+    stepNodes.matches.classList.toggle("done", lead.matchesSent);
+    stepNodes.viewing.classList.toggle("done", !!(lead.day&&lead.time));
+    stepNodes.crm.classList.toggle("done", !!lead.phone);
+    stepNodes.alert.classList.toggle("done", !!lead.phone);
+    stepNodes.reminder.classList.toggle("done", !!lead.phone);
+  }
+
+  /* ---------------- conversation ---------------- */
+  function greet(){
+    stage="intent";
+    botSay("Hi there 👋 Welcome to "+agency+". I can help you find a home in Dubai or Abu Dhabi, send you matching listings, and book a viewing — right here in chat.\n\nAre you looking to buy, rent, or invest?", function(){
+      setChips([
+        {label:"🏠 Buy", set:{intent:"buy"}},
+        {label:"🔑 Rent", set:{intent:"rent"}},
+        {label:"📈 Invest", set:{intent:"invest"}}
+      ]);
+    });
+    renderDash();
+  }
+
+  function askNext(){
+    if(!lead.intent){ stage="intent";
+      botSay("Are you looking to buy, rent, or invest?",function(){ setChips([
+        {label:"🏠 Buy",set:{intent:"buy"}},{label:"🔑 Rent",set:{intent:"rent"}},{label:"📈 Invest",set:{intent:"invest"}}]);});
+      return;
+    }
+    if(!lead.city){ stage="city";
+      botSay("Great choice. Which city — Dubai, Abu Dhabi, or open to both?",function(){ setChips([
+        {label:"Dubai",set:{city:"Dubai"}},{label:"Abu Dhabi",set:{city:"Abu Dhabi"}},{label:"Open to both",set:{city:"Either"}}]);});
+      return;
+    }
+    if(!lead.area){ stage="area";
+      var areas=AREAS[lead.city]||AREAS.Either;
+      botSay("Any area you prefer in "+(lead.city==="Either"?"the UAE":lead.city)+"?",function(){
+        setChips(areas.map(function(a){return {label:a,set:{area:a}};})
+          .concat([{label:"No preference",set:{area:"No preference"}}]));
+      });
+      return;
+    }
+    if(!lead.budget){ stage="budget";
+      var opts = lead.intent==="rent"
+        ? [[75000,"Under AED 75k / yr"],[110000,"AED 75–110k / yr"],[160000,"AED 110–160k / yr"],[9999999,"AED 160k+ / yr"]]
+        : [[1000000,"Under AED 1M"],[2000000,"AED 1–2M"],[3000000,"AED 2–3M"],[99999999,"AED 3M+"]];
+      botSay(lead.intent==="rent" ? "What's your yearly rent budget?" : "What's your budget range?",function(){
+        setChips(opts.map(function(o){return {label:o[1],set:{budget:o[0],budgetLabel:o[1]}};}));
+      });
+      return;
+    }
+    if(!lead.beds && lead.intent!=="invest"){ stage="beds";
+      botSay("How many bedrooms do you need?",function(){ setChips([
+        {label:"Studio",set:{beds:"Studio"}},{label:"1 bed",set:{beds:1}},{label:"2 bed",set:{beds:2}},{label:"3+ bed",set:{beds:3}}]);});
+      return;
+    }
+    if(!lead.timeline){ stage="timeline";
+      if(lead.intent==="invest"){
+        botSay("What's the main goal for this investment?",function(){ setChips([
+          {label:"Rental income",set:{timeline:"Rental income"}},
+          {label:"Capital growth",set:{timeline:"Capital growth"}},
+          {label:"Off-plan deals",set:{timeline:"Off-plan deals"}}]);});
+      } else {
+        botSay("And how soon are you looking to move?",function(){ setChips([
+          {label:"ASAP",set:{timeline:"ASAP"}},
+          {label:"Within a month",set:{timeline:"Within a month"}},
+          {label:"1–3 months",set:{timeline:"1–3 months"}},
+          {label:"Just browsing",set:{timeline:"Just browsing"}}]);});
+      }
+      return;
+    }
+    showMatches();
+  }
+
+  function findMatches(){
+    var wantType = lead.intent==="rent" ? "rent" : "buy";
+    var pool = LISTINGS.filter(function(p){ return p.type===wantType; });
+    var scored = pool.map(function(p){
+      var s=0;
+      if(lead.city && lead.city!=="Either" && p.city===lead.city) s+=40;
+      if(lead.area && p.area===lead.area) s+=35;
+      if(lead.budget && p.price<=lead.budget) s+=25; else if(lead.budget && p.price<=lead.budget*1.2) s+=8;
+      if(lead.beds && typeof lead.beds==="number" && p.beds>=lead.beds) s+=15;
+      if(lead.beds && p.beds===lead.beds) s+=5;
+      return {p:p,s:s};
+    }).sort(function(a,b){return b.s-a.s;});
+    return scored.slice(0,3).map(function(x){return x.p;});
+  }
+
+  function propCard(p){
+    var card=document.createElement("div"); card.className="prop-card";
+    card.innerHTML='<img src="'+p.img+'" alt="'+esc(p.title)+', '+esc(p.area)+'">' +
+      '<div class="prop-body"><span class="tag">'+esc(p.tag)+' · '+(p.type==="rent"?"For rent":"For sale")+'</span>' +
+      "<h4>"+esc(p.title)+'</h4><div class="area">📍 '+esc(p.area)+", "+esc(p.city)+"</div>" +
+      '<div class="price">'+priceLabel(p)+'</div>' +
+      '<div class="meta">🛏 '+p.beds+" bed · 🛁 "+p.baths+" bath · "+p.sqft.toLocaleString()+" sqft</div>" +
+      '<div class="meta" style="margin-top:4px">'+esc(p.note)+"</div></div>";
+    var btn=document.createElement("button"); btn.type="button";
+    btn.textContent = lead.intent==="invest" ? "Discuss this one" : "Book a viewing";
+    btn.onclick=function(){ pickProperty(p); };
+    card.querySelector(".prop-body").appendChild(btn);
+    chat.appendChild(card); scrollChat();
+  }
+
+  function showMatches(){
+    stage="matches"; lead.matchesSent=true; renderDash();
+    var matches=findMatches();
+    var where = lead.area && lead.area!=="No preference" ? lead.area : (lead.city==="Either"?"Dubai & Abu Dhabi":lead.city);
+    botSay("Perfect — based on that, here are the best matches in "+where+" right now 👇", function(){
+      matches.forEach(function(p,i){ later(function(){ propCard(p); }, i*450); });
+      later(function(){
+        botSay("Tap “Book a viewing” on any home, or tell me if you'd like different options.",function(){
+          setChips([
+            {label:"Show other areas",action:"otherAreas"},
+            {label:"Talk to an agent",action:"agent"},
+            {label:"Start over",action:"restart"}
+          ]);
+        });
+      }, matches.length*450+500);
+    });
+  }
+
+  function pickProperty(p){
+    if(playing && stage==="matches"){} // autoplay uses this too
+    lead.property=p; lead.city=p.city; lead.area=p.area;
+    if(!lead.intent) lead.intent=p.type;
+    addMsg("I'm interested in "+p.title+" ("+p.area+")","user");
+    setChips([]); renderDash("property");
+    stage="day";
+    botSay("Excellent choice — "+p.title+" at "+priceLabel(p)+". "+p.note+"\n\nWhen would you like to view it?",function(){
+      setChips(nextDays().map(function(d){return {label:d,set:{day:d}};}));
+    });
+  }
+
+  function nextDays(){
+    var out=[],d=new Date();
+    for(var i=1;out.length<3;i++){
+      var t=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i);
+      out.push(t.toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"}));
+    }
+    return out;
+  }
+
+  function afterSet(changedKey){
+    renderDash(changedKey);
+    if(stage==="day" && lead.day && !lead.time){
+      stage="time";
+      botSay("And what time suits you best?",function(){
+        setChips(["10:00 AM","12:30 PM","4:00 PM","6:30 PM"].map(function(t){return {label:t,set:{time:t}};}));
+      });
+      return;
+    }
+    if(stage==="time" && lead.time && !lead.name){
+      stage="name";
+      botSay("Almost done. What's your name so the agent knows who to expect?",function(){ setChips([]); });
+      return;
+    }
+    askNext();
+  }
+
+  function finishBooking(){
+    stage="done"; renderDash("phone");
+    var summary = lead.name+", you're booked in ✅\n\n🏠 "+lead.property.title+", "+lead.property.area+", "+lead.property.city+
+      "\n📅 "+lead.day+" at "+lead.time+
+      "\n💰 "+priceLabel(lead.property)+
+      "\n\nOur agent will confirm on this number shortly, and I'll send you a reminder before the viewing. Anything else you'd like to see?";
+    botSay(summary,function(){
+      setChips([{label:"See more homes",action:"more"},{label:"Talk to an agent",action:"agent"},{label:"Start over",action:"restart"}]);
+    });
+    var alert=document.getElementById("agentAlert");
+    document.getElementById("agentAlertText").textContent =
+      "🔥 Hot lead ("+score()+"/100) — "+lead.name+" · "+lead.phone+"\n"+
+      ({buy:"Buyer",rent:"Tenant",invest:"Investor"}[lead.intent]||"Lead")+" · "+lead.property.area+", "+lead.property.city+
+      " · Budget "+(lead.budgetLabel||priceLabel(lead.property))+
+      "\nViewing: "+lead.property.title+", "+lead.day+" "+lead.time+
+      "\nCRM entry created · reminder scheduled.";
+    alert.classList.add("show");
+  }
+
+  function doAction(action){
+    if(action==="restart"){ restart(); return; }
+    if(action==="agent"){
+      stage="agent";
+      botSay("Of course — I'm connecting you to one of our agents now, with everything you've told me so you don't have to repeat yourself. They'll reply here shortly. 🙋",function(){
+        setChips([{label:"Start over",action:"restart"}]);
+      });
+      return;
+    }
+    if(action==="otherAreas" || action==="more"){
+      lead.area=null; lead.property=null; lead.day=null; lead.time=null; lead.matchesSent=false;
+      renderDash(); askNext(); return;
+    }
+  }
+
+  function choose(label,set,action){
+    if(playing && !choose.fromAuto) return;
+    addMsg(label,"user"); setChips([]);
+    if(action){ later(function(){doAction(action);},300); return; }
+    var key=Object.keys(set)[0];
+    Object.keys(set).forEach(function(k){ lead[k]=set[k]; });
+    later(function(){ afterSet(key); },300);
+  }
+
+  /* ---------------- free text ---------------- */
+  function parseText(text){
+    var t=" "+text.toLowerCase()+" ", set={};
+    if(/\b(buy|buying|purchase|own)\b/.test(t)) set.intent="buy";
+    if(/\b(rent|renting|lease|tenant)\b/.test(t)) set.intent="rent";
+    if(/\b(invest|investment|yield|roi)\b/.test(t)) set.intent="invest";
+    if(t.indexOf("abu dhabi")>-1) set.city="Abu Dhabi";
+    else if(/\bdubai\b/.test(t)) set.city="Dubai";
+    LISTINGS.forEach(function(p){
+      if(t.indexOf(p.area.toLowerCase())>-1){ set.area=p.area; set.city=p.city; }
+    });
+    if(t.indexOf("marina")>-1){ set.area="Dubai Marina"; set.city="Dubai"; }
+    if(t.indexOf("downtown")>-1){ set.area="Downtown Dubai"; set.city="Dubai"; }
+    if(t.indexOf("jvc")>-1){ set.area="Jumeirah Village Circle"; set.city="Dubai"; }
+    if(t.indexOf("reem")>-1){ set.area="Al Reem Island"; set.city="Abu Dhabi"; }
+    if(t.indexOf("yas")>-1){ set.area="Yas Island"; set.city="Abu Dhabi"; }
+    if(t.indexOf("saadiyat")>-1){ set.area="Saadiyat Island"; set.city="Abu Dhabi"; }
+    if(t.indexOf("corniche")>-1){ set.area="Corniche"; set.city="Abu Dhabi"; }
+    var bed=t.match(/(\d)\s*(bed|br|bhk|bedroom)/);
+    if(bed) set.beds=parseInt(bed[1],10);
+    if(/\bstudio\b/.test(t)) set.beds="Studio";
+    var bud=t.match(/(\d+(?:\.\d+)?)\s*(m|million|k|thousand)\b/);
+    if(bud){
+      var n=parseFloat(bud[1]) * (bud[2]==="m"||bud[2]==="million" ? 1000000 : 1000);
+      set.budget=n;
+      set.budgetLabel = n>=1000000 ? "Up to AED "+(n/1000000)+"M" : "Up to AED "+Math.round(n/1000)+"k";
+    }
+    if(/\basap|urgent|immediately|soon\b/.test(t)) set.timeline="ASAP";
+    return set;
+  }
+
+  document.getElementById("composer").addEventListener("submit",function(e){
+    e.preventDefault();
+    var input=document.getElementById("msgInput");
+    var text=input.value.trim(); if(!text||playing) return;
+    input.value="";
+    addMsg(text,"user"); setChips([]);
+    var lower=text.toLowerCase();
+
+    if(stage==="name"){
+      lead.name=text.replace(/\b\w/g,function(c){return c.toUpperCase();});
+      stage="phone"; renderDash("name");
+      later(function(){ botSay("Thanks, "+lead.name.split(" ")[0]+"! Last thing — what's the best mobile number for the agent to confirm on?"); },300);
+      return;
+    }
+    if(stage==="phone"){
+      if(text.replace(/\D/g,"").length>=7){ lead.phone=text; later(finishBooking,300); }
+      else later(function(){ botSay("That number looks a bit short — could you share your full mobile number, with country code if you're outside the UAE?"); },300);
+      return;
+    }
+    if(/\b(agent|human|call me|talk to|speak)\b/.test(lower)){ later(function(){doAction("agent");},300); return; }
+    if(/\b(restart|start over|reset)\b/.test(lower)){ later(restart,300); return; }
+
+    var set=parseText(text);
+    var keys=Object.keys(set);
+    if(keys.length){
+      keys.forEach(function(k){ lead[k]=set[k]; });
+      renderDash(keys[0]);
+      var ack = set.area ? "Got it — "+set.area+" noted. " : set.intent ? "Got it. " : "";
+      later(function(){
+        if(ack && stage!=="matches"){ botSay(ack.trim(),function(){ askNext(); }); }
+        else askNext();
+      },300);
+      return;
+    }
+    later(function(){
+      botSay("I can help with that. To find your best matches, tell me a little more — for example “2 bed to rent in Al Reem under 75k”.",function(){
+        askNext();
+      });
+    },300);
+  });
+
+  function askNextChipsOnly(){
+    /* re-ask current question's chips without repeating the question */
+    var keep=stage; stage="__none"; askNext(); stage=keep==="__none"?stage:stage;
+  }
+
+  /* ---------------- restart / scenarios ---------------- */
+  function restart(){
+    timers.forEach(clearTimeout); timers=[];
+    playing=false; lead=freshLead(); stage="start";
+    chat.innerHTML='<div class="day">Today</div>';
+    document.getElementById("agentAlert").classList.remove("show");
+    renderDash(); greet();
+  }
+  document.getElementById("restartBtn").addEventListener("click",restart);
+
+  var SCENARIOS={
+    buyer:[{label:"🏠 Buy",set:{intent:"buy"}},{label:"Dubai",set:{city:"Dubai"}},
+           {label:"Dubai Marina",set:{area:"Dubai Marina"}},
+           {label:"AED 1–2M",set:{budget:2000000,budgetLabel:"AED 1–2M"}},
+           {label:"2 bed",set:{beds:2}},{label:"Within a month",set:{timeline:"Within a month"}}],
+    tenant:[{label:"🔑 Rent",set:{intent:"rent"}},{label:"Abu Dhabi",set:{city:"Abu Dhabi"}},
+            {label:"Al Reem Island",set:{area:"Al Reem Island"}},
+            {label:"Under AED 75k / yr",set:{budget:75000,budgetLabel:"Under AED 75k / yr"}},
+            {label:"1 bed",set:{beds:1}},{label:"ASAP",set:{timeline:"ASAP"}}],
+    investor:[{label:"📈 Invest",set:{intent:"invest"}},{label:"Abu Dhabi",set:{city:"Abu Dhabi"}},
+              {label:"Yas Island",set:{area:"Yas Island"}},
+              {label:"AED 2–3M",set:{budget:3000000,budgetLabel:"AED 2–3M"}},
+              {label:"Rental income",set:{timeline:"Rental income"}}]
+  };
+  var SCENARIO_END={
+    buyer:{name:"Ahmed Khan",phone:"+971 50 123 4567"},
+    tenant:{name:"Fatima Noor",phone:"+971 55 987 6543"},
+    investor:{name:"Omar Sheikh",phone:"+971 52 555 0184"}
+  };
+
+  function playScenario(name){
+    restart();
+    playing=true;
+    document.getElementById("phoneCol").scrollIntoView({behavior:"smooth",block:"center"});
+    var steps=SCENARIOS[name].slice(), delay=1600;
+    steps.forEach(function(step,i){
+      later(function(){
+        choose.fromAuto=true; choose(step.label,step.set); choose.fromAuto=false;
+      }, delay + i*2100);
+    });
+    var afterMatches = delay + steps.length*2100 + 2600;
+    later(function(){
+      var matches=findMatches();
+      if(matches.length) pickProperty(matches[0]);
+    }, afterMatches);
+    later(function(){
+      choose.fromAuto=true; choose(nextDays()[0],{day:nextDays()[0]}); choose.fromAuto=false;
+    }, afterMatches+2300);
+    later(function(){
+      choose.fromAuto=true; choose("4:00 PM",{time:"4:00 PM"}); choose.fromAuto=false;
+    }, afterMatches+4400);
+    later(function(){
+      var end=SCENARIO_END[name];
+      addMsg(end.name,"user"); lead.name=end.name; stage="phone"; renderDash("name");
+      botSay("Thanks, "+end.name.split(" ")[0]+"! Last thing — what's the best mobile number for the agent to confirm on?");
+    }, afterMatches+6500);
+    later(function(){
+      var end=SCENARIO_END[name];
+      addMsg(end.phone,"user"); lead.phone=end.phone; finishBooking();
+      playing=false;
+    }, afterMatches+8800);
+  }
+  document.querySelectorAll("[data-scenario]").forEach(function(btn){
+    btn.addEventListener("click",function(){ playScenario(btn.getAttribute("data-scenario")); });
+  });
+
+  /* ---------------- listings grid ---------------- */
+  var grid=document.getElementById("listingGrid");
+  function renderListings(filter){
+    grid.innerHTML="";
+    LISTINGS.filter(function(p){
+      return filter==="all" || p.city===filter || p.type===filter;
+    }).forEach(function(p){
+      var card=document.createElement("article"); card.className="card";
+      card.innerHTML='<img src="'+p.img+'" alt="'+esc(p.title)+', '+esc(p.area)+', '+esc(p.city)+'" loading="lazy">' +
+        '<div class="body"><span class="tag">'+esc(p.city)+' · '+(p.type==="rent"?"For rent":"For sale")+"</span>" +
+        "<h4>"+esc(p.title)+'</h4><div class="area">📍 '+esc(p.area)+", "+esc(p.city)+"</div>" +
+        '<div class="price">'+priceLabel(p)+'</div>' +
+        '<div class="meta">🛏 '+p.beds+" bed · 🛁 "+p.baths+" bath · "+p.sqft.toLocaleString()+" sqft<br>"+esc(p.note)+"</div></div>";
+      var btn=document.createElement("button"); btn.type="button"; btn.textContent="Ask the bot about this home";
+      btn.onclick=function(){
+        if(playing) return;
+        document.getElementById("phoneCol").scrollIntoView({behavior:"smooth",block:"center"});
+        later(function(){ pickProperty(p); },450);
+      };
+      card.querySelector(".body").appendChild(btn);
+      grid.appendChild(card);
+    });
+  }
+  renderListings("all");
+  document.getElementById("filters").addEventListener("click",function(e){
+    var btn=e.target.closest(".filter"); if(!btn) return;
+    document.querySelectorAll(".filter").forEach(function(f){f.classList.remove("on");});
+    btn.classList.add("on"); renderListings(btn.getAttribute("data-filter"));
+  });
+
+  /* ---------------- customize + copy ---------------- */
+  document.getElementById("agencyApply").addEventListener("click",function(){
+    var v=document.getElementById("agencyInput").value.trim();
+    agency = v || "Your Agency";
+    document.getElementById("agencyName").textContent=agency;
+    document.getElementById("avatar").textContent=agency.charAt(0).toUpperCase();
+    restart();
+  });
+  document.getElementById("copyPitch").addEventListener("click",function(){
+    var text=document.getElementById("pitchText").value;
+    var done=function(){ document.getElementById("copyDone").textContent="Copied ✓ — paste it into WhatsApp"; };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done,function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta=document.getElementById("pitchText"); ta.select();
+      try{ document.execCommand("copy"); done(); }catch(e){}
+    }
+  });
+
+  /* ---------------- init ---------------- */
+  lead=freshLead(); stage="start";
+  chat.innerHTML='<div class="day">Today</div>';
+  renderDash(); greet();
+})();
+</script>
+</body>
+</html>
